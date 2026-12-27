@@ -14,9 +14,14 @@ cd crates/vector-app
 cargo run --release
 ```
 
-Arch: `pacman -S base-devel cmake clang nasm openssl alsa-lib libxkbcommon-x11 wayland vulkan-icd-loader fontconfig gtk3 webkit2gtk-4.1`.
-Whisper's Vulkan backend wants `glslc` (the `shaderc` package); `--no-default-features --features tor,i2p`
-skips whisper and video for a faster build.
+Arch: `sudo pacman -S --needed base-devel rust cmake clang nasm pkgconf openssl zstd alsa-lib libx11 libxcb libxkbcommon libxkbcommon-x11 wayland vulkan-headers vulkan-icd-loader shaderc fontconfig freetype2 gtk3 webkit2gtk-4.1 ffmpeg git`.
+
+Whisper's Vulkan backend needs `glslc`, provided by Arch's `shaderc` package.
+`--no-default-features --features tor,i2p` disables the app's optional
+FFmpeg/video feature; the media and translation dependencies still enable
+their current Whisper and Hy-MT support.
+
+For the native Arch/Omarchy package, see [Linux / Omarchy](linux-omarchy.md).
 
 ## macOS and Windows
 

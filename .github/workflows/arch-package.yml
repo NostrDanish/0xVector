@@ -1,0 +1,47 @@
+name: Arch package validation
+
+on:
+  push:
+    branches: [omarchy]
+    paths:
+      - 'packaging/arch/**'
+      - 'docs/linux-omarchy.md'
+      - 'docs/building.md'
+      - '.github/workflows/arch-package.yml'
+  pull_request:
+    paths:
+      - 'packaging/arch/**'
+      - 'docs/linux-omarchy.md'
+      - 'docs/building.md'
+      - '.github/workflows/arch-package.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate PKGBUILD in an Arch Linux container
+        run: |
+          docker run --rm \
+            --mount "type=bind,source=$GITHUB_WORKSPACE,target=/src,readonly" \
+            archlinux:latest \
+            bash -euo pipefail -c '
+              pacman -Syu --noconfirm --needed archlinux-keyring
+              pacman -S --noconfirm --needed base-devel namcap desktop-file-utils
+              id builder >/dev/null 2>&1 || useradd --create-home builder
+              install -d -o builder -g builder /home/builder/arch
+              cp -a /src/packaging/arch/. /home/builder/arch/
+              chown -R builder:builder /home/builder/arch
+              runuser -u builder -- bash -euo pipefail -c "
+                cd /home/builder/arch
+                bash -n PKGBUILD
+                makepkg --printsrcinfo > .SRCINFO
+                namcap PKGBUILD
+                desktop-file-validate Vector.desktop
+                makepkg --verifysource --noconfirm
+              "
+            '
