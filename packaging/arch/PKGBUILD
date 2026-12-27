@@ -1,0 +1,41 @@
+# Maintainer: NostrDanish <nostrdanish@0xprivacy.online>
+# Native Arch/Omarchy build of Vector v0.6 (GPUI client).
+# Builds against system libraries: no AppImage, no FUSE, no bundled-lib shadowing.
+
+pkgname=vector-app
+pkgver=0.6.0.19
+pkgrel=1
+pkgdesc="Vector: the private Nostr messenger, natively rendered (GPUI)"
+arch=('x86_64')
+url="https://github.com/VectorPrivacy/Vector"
+license=('MIT')
+depends=('gtk3' 'libxkbcommon' 'wayland' 'vulkan-icd-loader' 'ffmpeg' 'openssl' 'zstd' 'alsa-lib' 'fontconfig' 'freetype2' 'libxcb')
+makedepends=('cargo' 'cmake' 'clang' 'vulkan-headers' 'spirv-headers' 'git' 'glslc')
+source=("$pkgname-$pkgver.tar.gz::https://github.com/VectorPrivacy/Vector/archive/refs/tags/v0.6.0-19.tar.gz"
+        "Vector.desktop"
+        "Vector.png")
+sha256sums=('SKIP'
+            'SKIP'
+            'SKIP')
+
+build() {
+  cd "Vector-0.6.0-19/crates/vector-app"
+
+  # whisper-rs-sys reads ./whisper.cpp relative to its crate dir, and whisper.cpp
+  # is a submodule of the whisper-rs git dependency. Cargo does not init
+  # submodules of git dependencies, so fetch first, then init it by hand.
+  cargo fetch --locked
+  local W
+  W=$(ls -d "$HOME/.cargo/git/checkouts/whisper-rs-"*/09ad082* | head -n1)
+  git -C "$W" submodule update --init --depth 1 sys/whisper.cpp
+
+  cargo build --release --locked
+}
+
+package() {
+  cd "Vector-0.6.0-19/crates/vector-app"
+
+  install -Dm755 target/release/vector-app "$pkgdir/usr/bin/vector-app"
+  install -Dm644 "$srcdir/Vector.desktop" "$pkgdir/usr/share/applications/Vector.desktop"
+  install -Dm644 "$srcdir/Vector.png" "$pkgdir/usr/share/icons/hicolor/256x256/apps/Vector.png"
+}
